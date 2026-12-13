@@ -266,14 +266,14 @@ files = [
 
 [[package]]
 name = "dacite"
-version = "1.9.2"
+version = "1.9.3"
 description = "Simple creation of data classes from dictionaries."
 optional = false
 python-versions = ">=3.7"
 groups = ["main"]
 files = [
-    {file = "dacite-1.9.2-py3-none-any.whl", hash = "sha256:053f7c3f5128ca2e9aceb66892b1a3c8936d02c686e707bee96e19deef4bc4a0"},
-    {file = "dacite-1.9.2.tar.gz", hash = "sha256:6ccc3b299727c7aa17582f0021f6ae14d5de47c7227932c47fec4cdfefd26f09"},
+    {file = "dacite-1.9.3-py3-none-any.whl", hash = "sha256:709a5ce19b3e888ddc488aa07c3cb6c9829197645e5ecd4e517a7cc1d9f40529"},
+    {file = "dacite-1.9.3.tar.gz", hash = "sha256:0941c63c6c87eb148cea1560ef65db883a1515bd1440275ad1b9330806ba4be8"},
 ]
 
 [package.extras]
@@ -1190,4 +1190,4 @@ python-discovery = ">=1.6.1"
 [metadata]
 lock-version = "2.1"
 python-versions = ">=3.12"
-content-hash = "1299a3c02ad812a2f2187da68ebef280de0628d4953b581a04574054e4eed752"
+content-hash = "1655e5732fd68319d28ddffb1c95a494cfdfa6c4bc3b45e712ae0102d3850186"
