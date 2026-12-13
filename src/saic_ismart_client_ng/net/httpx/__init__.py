@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from httpx._content import encode_request
+from httpx import ByteStream
 
 from saic_ismart_client_ng.net.crypto import (
     decrypt_request,
@@ -75,7 +75,7 @@ def update_httpx_request_with_content(
         content_as_bytes = new_content
     else:
         content_as_bytes = new_content.encode("utf-8")
-    recomputed_headers, recomputed_stream = encode_request(content=content_as_bytes)
-    modified_request.stream = recomputed_stream
+    modified_request.stream = ByteStream(content_as_bytes)
     modified_request._content = content_as_bytes  # pylint: disable=protected-access #noqa: SLF001
-    modified_request.headers.update(recomputed_headers)
+    if content_as_bytes:
+        modified_request.headers["Content-Length"] = str(len(content_as_bytes))
