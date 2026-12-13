@@ -77,4 +77,5 @@ def update_httpx_request_with_content(
         content_as_bytes = new_content.encode("utf-8")
     modified_request.stream = ByteStream(content_as_bytes)
     modified_request._content = content_as_bytes  # pylint: disable=protected-access #noqa: SLF001
-    modified_request.headers["Content-Length"] = str(len(content_as_bytes))
+    if content_as_bytes:
+        modified_request.headers["Content-Length"] = str(len(content_as_bytes))
