@@ -3,7 +3,7 @@ from __future__ import annotations
 import base64
 from dataclasses import dataclass, field
 from enum import Enum
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, ClassVar
 
 from saic_ismart_client_ng.api.serialization_utils import decode_bytes
 
@@ -156,6 +156,12 @@ class VehicleStatusCacheResp:
     # SAIC's own flag. Reported to stay at 1 even while the car sleeps, so it
     # does not tell whether the car is awake
     onlineStatus: int | None = None
+    # The reply's ``data`` exactly as SAIC sent it, including any field this
+    # library doesn't know about yet (the typed fields above drop those).
+    # Filled in by the API client; see ``KEEPS_RAW_DATA``.
+    raw_data: dict[str, Any] | None = field(default=None, repr=False)
+
+    KEEPS_RAW_DATA: ClassVar[bool] = True
 
 
 class RvcParamsId(Enum):

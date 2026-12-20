@@ -41,6 +41,19 @@ if TYPE_CHECKING:
 logger = logging.getLogger(__name__)
 
 
+def _from_data[T: IsDataclass](data_class: type[T], data: Any) -> T:
+    """Build the reply's dataclass from SAIC's ``data``.
+
+    A class with ``KEEPS_RAW_DATA`` also gets ``data`` itself in ``raw_data``,
+    so fields the typed ones don't know about aren't lost (e.g.
+    VehicleStatusCacheResp).
+    """
+    result = dacite.from_dict(data_class, data)
+    if getattr(data_class, "KEEPS_RAW_DATA", False) and isinstance(data, dict):
+        result.raw_data = data  # type: ignore[attr-defined]
+    return result
+
+
 class AbstractSaicApi:
     def __init__(
         self,
@@ -344,7 +357,7 @@ class AbstractSaicApi:
             if data_class is None:
                 return None
             if "data" in json_data:
-                return dacite.from_dict(data_class, json_data["data"])
+                return _from_data(data_class, json_data["data"])
             if allow_null_body:
                 return None
             msg = (
