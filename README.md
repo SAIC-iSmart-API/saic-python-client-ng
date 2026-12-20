@@ -41,6 +41,23 @@ Supported functionality (partial list, check the code for more)
 
 You have an iSMART account (can be created in the iSMART app)
 
+## Push token at login
+
+The regional Android apps tie real-time pushes (FCM) to a session by sending
+their FCM token at login, as `deviceId=<token>###<suffix>` with `deviceType=1`.
+Set `push_token` and login does the same, so SAIC delivers pushes to that token
+(getting the token and listening for pushes is up to you):
+
+```python
+config = SaicApiConfiguration.mg_au(username, password, push_token=fcm_token)
+```
+
+The suffix is the one the region's app sends, captured from each app's login:
+`europecar` for Europe, `au` for Australia/New Zealand; other regions get
+`europecar`. It's looked up by region and tenant (`push_binding`), and can be
+set with `push_device_suffix="..."`, for example to try another region's app.
+Without a push token, login is unchanged (`device_app_id`, `deviceType=0`).
+
 ## Errors
 
 Every error is a `SaicApiException` (or a subclass). Besides the message text, it carries SAIC's reply as separate values, so you don't need to parse the text:
