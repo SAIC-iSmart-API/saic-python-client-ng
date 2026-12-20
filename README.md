@@ -41,6 +41,23 @@ Supported functionality (partial list, check the code for more)
 
 You have an iSMART account (can be created in the iSMART app)
 
+## Notification switches
+
+The notifications in the app (Vehicle Fault, Vehicle Start, ...) are switches on
+the vehicle. SAIC seems to start sending some messages, finished charging among
+them, only when a switch changes from off to on, not when it is already on.
+`rearm_alarm_switches` does what unticking and re-ticking in the app does:
+
+```python
+results = await api.rearm_alarm_switches(vin, pause=10)  # Fault and Start by default
+for result in results:
+    print(result.alarm_type, result.off_confirmed, result.on_confirmed)
+```
+
+Each type is sent as its own request, with a read-back after each change. The
+switch is always turned back on, even if something fails in between.
+`set_alarm_switches(types, vin, enabled=False)` turns types off directly.
+
 ## Errors
 
 Every error is a `SaicApiException` (or a subclass). Besides the message text, it carries SAIC's reply as separate values, so you don't need to parse the text:
