@@ -25,6 +25,9 @@ class SaicApiConfiguration:
         sms_delivery_delay: float = 3.0,
         read_timeout: float = 5.0,
         device_app_id: str = "com.saicmotor.europecar",
+        *,
+        push_token: str | None = None,
+        push_device_suffix: str | None = None,
     ) -> None:
         self.__username = username
         self.__password = password
@@ -36,6 +39,10 @@ class SaicApiConfiguration:
         self.__sms_delivery_delay = sms_delivery_delay
         self.__read_timeout = read_timeout
         self.__device_app_id = device_app_id
+        self.__push_token = push_token
+        # What follows ``###`` in the deviceId when logging in with a push
+        # token; None for the region's app's own (see push_binding).
+        self.__push_device_suffix = push_device_suffix
 
     @classmethod
     def mg_eu(cls, username: str, password: str, **kwargs: Any) -> SaicApiConfiguration:
@@ -122,3 +129,25 @@ class SaicApiConfiguration:
     @property
     def device_app_id(self) -> str:
         return self.__device_app_id
+
+    @property
+    def push_token(self) -> str | None:
+        """An FCM registration token to bind to the session at login.
+
+        When set, login presents it the way the Android app does, so SAIC
+        delivers real-time pushes to that registration. It can be changed at
+        any time; the next login (including an automatic re-login) uses it.
+        """
+        return self.__push_token
+
+    @push_token.setter
+    def push_token(self, value: str | None) -> None:
+        self.__push_token = value or None
+
+    @property
+    def push_device_suffix(self) -> str | None:
+        return self.__push_device_suffix
+
+    @push_device_suffix.setter
+    def push_device_suffix(self, value: str | None) -> None:
+        self.__push_device_suffix = value or None
