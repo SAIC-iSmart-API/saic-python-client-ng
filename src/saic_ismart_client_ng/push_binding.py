@@ -8,66 +8,54 @@ caller.
 
 from __future__ import annotations
 
+from saic_ismart_client_ng.exceptions import SaicApiException
+
+PUSH_DEVICE_TYPE = "1"
+
+# The MG tenant (SaicApiConfiguration's default). Another brand's app on the
+# same region, e.g. MAXUS Europe (tenant 590224, region "eu"), is a different
+# app, so apps are looked up by tenant as well as region.
+MG_TENANT_ID = "459771"
+
 # The real Android apps log in with ``deviceId=<fcm token>###<suffix>`` and
 # ``deviceType=1`` (the iOS app uses 0). SAIC binds push delivery to whichever
 # session logged in last with such a deviceId. Each regional app has its own
-# suffix, captured from its login request:
+# suffix, keyed here by (tenant id, region code). Only add values captured from
+# the app's login request:
 #   EU app (com.saicmotor.iov.europe): ``europecar`` (Nov 2026)
 #   AU/NZ app (com.saicmotor.iov.au 2.2.9): ``au`` (Dec 2026; pushes confirmed)
-PUSH_DEVICE_ID_SUFFIX = "europecar"
-PUSH_DEVICE_ID_SUFFIX_AU = "au"
-
-# The MG tenant (SaicApiConfiguration's default). Another brand's app on the
-# same region, e.g. MAXUS Europe (tenant 590224, region "eu"), would be a
-# different app, so apps are looked up by tenant as well as region.
-MG_TENANT_ID = "459771"
-
-# Suffix for each SAIC region code whose MG app is known. Other regions get the
-# EU app's, which is what they had before.
-REGION_DEVICE_ID_SUFFIXES = {
-    "eu": PUSH_DEVICE_ID_SUFFIX,
-    "au": PUSH_DEVICE_ID_SUFFIX_AU,
+PUSH_DEVICE_ID_SUFFIXES: dict[tuple[str, str], str] = {
+    (MG_TENANT_ID, "eu"): "europecar",
+    (MG_TENANT_ID, "au"): "au",
 }
 
-# Suffix by (tenant id, region code), for apps of other tenants (brands). None
-# known yet: a MAXUS app's would go here once captured.
-TENANT_DEVICE_ID_SUFFIXES: dict[tuple[str, str], str] = {}
 
+def clean_push_device_suffix(suffix: str | None) -> str | None:
+    """Drop spaces from an explicit suffix; None if nothing is left.
 
-def _norm_region(region: str | None) -> str:
-    return (region or "").strip().lower()
-
-
-def _norm_tenant(tenant_id: str | None) -> str:
-    return (tenant_id or "").strip() or MG_TENANT_ID
-
-
-def region_device_id_suffix(region: str | None, tenant_id: str | None = None) -> str:
-    """Return the known deviceId suffix for a region (and tenant), else the EU one.
-
-    A tenant's own entry (``TENANT_DEVICE_ID_SUFFIXES``) wins; otherwise the MG
-    app's for the region.
-    """
-    key = (_norm_tenant(tenant_id), _norm_region(region))
-    if key in TENANT_DEVICE_ID_SUFFIXES:
-        return TENANT_DEVICE_ID_SUFFIXES[key]
-    return REGION_DEVICE_ID_SUFFIXES.get(key[1], PUSH_DEVICE_ID_SUFFIX)
-
-
-def push_device_id_suffix(
-    suffix: str | None, region: str | None = None, tenant_id: str | None = None
-) -> str:
-    """Return the deviceId suffix to log in with.
-
-    ``suffix`` if usable (an explicit override, e.g. for testing another
-    region's app); otherwise the app's own (``region_device_id_suffix``).
-    Spaces are dropped; a value containing ``#`` (the separator) or nothing
-    usable counts as not set.
+    Raises ValueError if it contains ``#``, which separates it from the token.
     """
     value = "".join((suffix or "").split())
-    if not value or "#" in value:
-        return region_device_id_suffix(region, tenant_id)
-    return value
+    if "#" in value:
+        msg = f"push_device_suffix must not contain '#': {suffix!r}"
+        raise ValueError(msg)
+    return value or None
 
 
-PUSH_DEVICE_TYPE = "1"
+def push_device_id_suffix(suffix: str | None, region: str, tenant_id: str) -> str:
+    """Return the deviceId suffix to log in with.
+
+    ``suffix`` if set (an explicit override), otherwise the one the app for this
+    tenant and region sends. Raises SaicApiException if that isn't known, rather
+    than guessing: pushes would silently never arrive.
+    """
+    if value := clean_push_device_suffix(suffix):
+        return value
+    key = (tenant_id.strip(), region.strip().lower())
+    if key not in PUSH_DEVICE_ID_SUFFIXES:
+        msg = (
+            f"No push device suffix is known for region {region!r} and tenant "
+            f"{tenant_id!r}. Set push_device_suffix to use a push token here."
+        )
+        raise SaicApiException(msg)
+    return PUSH_DEVICE_ID_SUFFIXES[key]

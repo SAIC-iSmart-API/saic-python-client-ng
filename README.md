@@ -53,9 +53,9 @@ config = SaicApiConfiguration.mg_au(username, password, push_token=fcm_token)
 ```
 
 The suffix is the one the region's app sends, captured from each app's login:
-`europecar` for Europe, `au` for Australia/New Zealand; other regions get
-`europecar`. It's looked up by region and tenant (`push_binding`), and can be
-set with `push_device_suffix="..."`, for example to try another region's app.
+`europecar` for MG Europe, `au` for MG Australia/New Zealand. For any other
+region or brand (including `maxus_eu()`) it isn't known yet, so login raises a
+`SaicApiException` unless you set `push_device_suffix="..."` yourself.
 Without a push token, login is unchanged (`device_app_id`, `deviceType=0`).
 
 ## Errors

@@ -1,13 +1,18 @@
 # ruff: noqa: S105, S106 - fake tokens in tests
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
 from unittest.mock import AsyncMock, patch
 
 import pytest
 
 from saic_ismart_client_ng import SaicApi
 from saic_ismart_client_ng.api.schema import LoginResp
+from saic_ismart_client_ng.exceptions import SaicApiException
 from saic_ismart_client_ng.model import SaicApiConfiguration
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
 
 
 async def _login_body(config: SaicApiConfiguration) -> dict[str, str]:
@@ -84,11 +89,27 @@ async def test_an_explicit_suffix_overrides_the_region() -> None:
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("region", ["eu", "br", "th", "", None])
-async def test_other_regions_keep_the_eu_suffix(region: str | None) -> None:
-    config = SaicApiConfiguration(
-        "user@example.com", "password", region=region or "eu", push_token="t"
-    )
-    if region is None:
-        config = SaicApiConfiguration("user@example.com", "password", push_token="t")
-    assert (await _login_body(config))["deviceId"] == "t###europecar"
+@pytest.mark.parametrize(
+    "preset",
+    [
+        SaicApiConfiguration.mg_tr,
+        SaicApiConfiguration.mg_br,
+        SaicApiConfiguration.maxus_eu,
+    ],
+)
+async def test_apps_with_no_known_suffix_need_an_explicit_one(
+    preset: Callable[..., SaicApiConfiguration],
+) -> None:
+    config = preset("user@example.com", "password", push_token="t")
+    with pytest.raises(SaicApiException, match="Set push_device_suffix"):
+        await _login_body(config)
+    config.push_device_suffix = "custom"
+    assert (await _login_body(config))["deviceId"] == "t###custom"
+
+
+def test_a_suffix_with_the_separator_is_rejected() -> None:
+    with pytest.raises(ValueError, match="must not contain '#'"):
+        SaicApiConfiguration("user@example.com", "password", push_device_suffix="#a")
+    config = SaicApiConfiguration("user@example.com", "password")
+    with pytest.raises(ValueError, match="must not contain '#'"):
+        config.push_device_suffix = "#a"

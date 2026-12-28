@@ -2,6 +2,8 @@ from __future__ import annotations
 
 from typing import Any
 
+from saic_ismart_client_ng.push_binding import clean_push_device_suffix
+
 MG_EU_BASE_URI = "https://gateway-mg-eu.soimt.com/api.app/v1/"
 MG_AU_BASE_URI = "https://gateway-mg-au.soimt.com/api.app/v1/"
 MG_TR_BASE_URI = "https://gateway-mg-tr.soimt.com/api.app/v1/"
@@ -42,7 +44,7 @@ class SaicApiConfiguration:
         self.__push_token = push_token
         # What follows ``###`` in the deviceId when logging in with a push
         # token; None for the region's app's own (see push_binding).
-        self.__push_device_suffix = push_device_suffix
+        self.__push_device_suffix = clean_push_device_suffix(push_device_suffix)
 
     @classmethod
     def mg_eu(cls, username: str, password: str, **kwargs: Any) -> SaicApiConfiguration:
@@ -136,7 +138,8 @@ class SaicApiConfiguration:
 
         When set, login presents it the way the Android app does, so SAIC
         delivers real-time pushes to that registration. It can be changed at
-        any time; the next login (including an automatic re-login) uses it.
+        any time; the next login uses it. Login fails if the region's suffix
+        isn't known and ``push_device_suffix`` isn't set.
         """
         return self.__push_token
 
@@ -150,4 +153,4 @@ class SaicApiConfiguration:
 
     @push_device_suffix.setter
     def push_device_suffix(self, value: str | None) -> None:
-        self.__push_device_suffix = value or None
+        self.__push_device_suffix = clean_push_device_suffix(value)
