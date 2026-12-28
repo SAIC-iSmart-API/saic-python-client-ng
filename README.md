@@ -8,13 +8,13 @@ MG iSMART is the connectivity system in your MG car (MG5 MG4, ZS...).
 
 Presets are classmethods on `SaicApiConfiguration`. Each takes `(username, password, **overrides)`.
 
-| Preset | `base_uri` | `region` | `tenant_id` | `device_app_id` |
-|---|---|---|---|---|
-| `mg_eu()` | `https://gateway-mg-eu.soimt.com/api.app/v1/` | `eu` | `459771` | `com.saicmotor.europecar` |
-| `mg_au()` | `https://gateway-mg-au.soimt.com/api.app/v1/` | `au` | `459771` | `com.saicmotor.europecar` |
-| `mg_tr()` | `https://gateway-mg-tr.soimt.com/api.app/v1/` | `tr` | `459771` | `com.saicmotor.europecar` |
-| `mg_br()` | `https://gateway-mg-br.soimt.com/api.app/v1/` | `br` | `459771` | `com.saicmotor.europecar` |
-| `maxus_eu()` | `https://gateway-maxus-eu.soimt.com/api.app/v1/` | `eu` | `590224` | `com.saicmaxus.ismarteu` |
+| Preset | `base_uri` | `region` | `tenant_id` | `device_app_id` | `push_device_suffix` |
+|---|---|---|---|---|---|
+| `mg_eu()` | `https://gateway-mg-eu.soimt.com/api.app/v1/` | `eu` | `459771` | `com.saicmotor.europecar` | `europecar` |
+| `mg_au()` | `https://gateway-mg-au.soimt.com/api.app/v1/` | `au` | `459771` | `com.saicmotor.europecar` | `au` |
+| `mg_tr()` | `https://gateway-mg-tr.soimt.com/api.app/v1/` | `tr` | `459771` | `com.saicmotor.europecar` | not known |
+| `mg_br()` | `https://gateway-mg-br.soimt.com/api.app/v1/` | `br` | `459771` | `com.saicmotor.europecar` | not known |
+| `maxus_eu()` | `https://gateway-maxus-eu.soimt.com/api.app/v1/` | `eu` | `590224` | `com.saicmaxus.ismarteu` | not known |
 
 MAXUS Europe vehicles use the same API. The `maxus_eu()` values were confirmed by a live traffic capture of the MAXUS app.
 
@@ -52,10 +52,10 @@ Set `push_token` and login does the same, so SAIC delivers pushes to that token
 config = SaicApiConfiguration.mg_au(username, password, push_token=fcm_token)
 ```
 
-The suffix is the one the region's app sends, captured from each app's login:
-`europecar` for MG Europe, `au` for MG Australia/New Zealand. For any other
-region or brand (including `maxus_eu()`) it isn't known yet, so login raises a
-`SaicApiException` unless you set `push_device_suffix="..."` yourself.
+The suffix is `push_device_suffix`. `mg_eu()` and `mg_au()` set the one captured
+from that app's login. For the other presets it isn't known yet, and the plain
+constructor doesn't set one: there, login raises a `SaicApiException` unless you
+pass `push_device_suffix="..."` yourself.
 Without a push token, login is unchanged (`device_app_id`, `deviceType=0`).
 
 ## Errors

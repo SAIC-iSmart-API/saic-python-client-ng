@@ -23,7 +23,6 @@ from saic_ismart_client_ng.exceptions import (
     SaicLogoutException,
 )
 from saic_ismart_client_ng.net.client import SaicApiClient
-from saic_ismart_client_ng.push_binding import PUSH_DEVICE_TYPE, push_device_id_suffix
 
 if TYPE_CHECKING:
     from collections.abc import MutableMapping
@@ -64,13 +63,12 @@ class AbstractSaicApi:
         if push_token := self.__configuration.push_token:
             # Bind this session to a real FCM registration, exactly as the
             # Android app does, so SAIC sends real-time pushes to it.
-            suffix = push_device_id_suffix(
-                self.__configuration.push_device_suffix,
-                self.__configuration.region,
-                self.__configuration.tenant_id,
-            )
+            if not (suffix := self.__configuration.push_device_suffix):
+                raise SaicApiException(
+                    "A push token is set but push_device_suffix is not. Use a preset that has one, or set it."
+                )
             device_id = f"{push_token}###{suffix}"
-            device_type = PUSH_DEVICE_TYPE
+            device_type = "1"
         else:
             firebase_device_id = (
                 "simulator*********************************************"

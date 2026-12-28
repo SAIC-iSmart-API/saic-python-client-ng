@@ -46,7 +46,7 @@ async def test_login_without_push_token_keeps_the_device_app_id() -> None:
 
 @pytest.mark.asyncio
 async def test_login_with_push_token_binds_it_like_the_android_app() -> None:
-    config = SaicApiConfiguration(
+    config = SaicApiConfiguration.mg_eu(
         "user@example.com", "password", push_token="abc:APA91xyz"
     )
     body = await _login_body(config)
@@ -56,7 +56,7 @@ async def test_login_with_push_token_binds_it_like_the_android_app() -> None:
 
 @pytest.mark.asyncio
 async def test_push_token_can_be_changed_between_logins() -> None:
-    config = SaicApiConfiguration("user@example.com", "password")
+    config = SaicApiConfiguration.mg_eu("user@example.com", "password")
     config.push_token = "first"
     assert (await _login_body(config))["deviceId"] == "first###europecar"
     config.push_token = "second"
@@ -68,8 +68,8 @@ async def test_push_token_can_be_changed_between_logins() -> None:
 @pytest.mark.asyncio
 async def test_australian_region_logs_in_with_the_au_apps_suffix() -> None:
     # Captured from the AU/NZ app's own login (Dec 2026): ``###au``.
-    config = SaicApiConfiguration(
-        "user@example.com", "password", region="au", push_token="abc:APA91xyz"
+    config = SaicApiConfiguration.mg_au(
+        "user@example.com", "password", push_token="abc:APA91xyz"
     )
     body = await _login_body(config)
     assert body["deviceId"] == "abc:APA91xyz###au"
@@ -77,11 +77,10 @@ async def test_australian_region_logs_in_with_the_au_apps_suffix() -> None:
 
 
 @pytest.mark.asyncio
-async def test_an_explicit_suffix_overrides_the_region() -> None:
-    config = SaicApiConfiguration(
+async def test_an_explicit_suffix_overrides_the_preset() -> None:
+    config = SaicApiConfiguration.mg_au(
         "user@example.com",
         "password",
-        region="au",
         push_token="abc:APA91xyz",
         push_device_suffix="europecar",
     )
@@ -92,6 +91,7 @@ async def test_an_explicit_suffix_overrides_the_region() -> None:
 @pytest.mark.parametrize(
     "preset",
     [
+        SaicApiConfiguration,
         SaicApiConfiguration.mg_tr,
         SaicApiConfiguration.mg_br,
         SaicApiConfiguration.maxus_eu,
@@ -101,7 +101,7 @@ async def test_apps_with_no_known_suffix_need_an_explicit_one(
     preset: Callable[..., SaicApiConfiguration],
 ) -> None:
     config = preset("user@example.com", "password", push_token="t")
-    with pytest.raises(SaicApiException, match="Set push_device_suffix"):
+    with pytest.raises(SaicApiException, match="push_device_suffix is not"):
         await _login_body(config)
     config.push_device_suffix = "custom"
     assert (await _login_body(config))["deviceId"] == "t###custom"
