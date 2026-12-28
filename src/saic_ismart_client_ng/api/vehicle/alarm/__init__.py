@@ -79,10 +79,13 @@ class SaicVehicleAlarmApi(SaicVehicleApi):
         already on. Each type is sent as its own request, like the app does, with
         ``pause`` seconds between off and on. The switch is always turned back on,
         even if something fails in between. With ``verify`` the state is read
-        back after each change and reported in the result.
+        back after each change and reported in the result. Types that are already
+        off are left alone and are not in the result.
         """
         results: list[AlarmRearmResult] = []
         for alarm_type in alarm_types:
+            if not await self._alarm_is_on(vin, alarm_type):
+                continue
             off_confirmed = on_confirmed = False
             try:
                 await self.set_alarm_switches([alarm_type], vin, enabled=False)

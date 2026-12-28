@@ -101,8 +101,8 @@ async def test_rearm_turns_each_type_off_then_on_like_the_app() -> None:
     async with _api(server) as api:
         results = await api.rearm_alarm_switches(VIN, pause=0)
     assert server.puts() == [(0, 0, 0), (0, 1, 1), (3, 0, 0), (3, 1, 1)]
-    # One request per type, each followed by a read-back.
-    assert [kind for kind, *_ in server.log] == ["PUT", "GET"] * 4
+    # Per type: the current state, then off and on, each with a read-back.
+    assert [kind for kind, *_ in server.log] == ["GET", "PUT", "GET", "PUT", "GET"] * 2
     assert results == [
         AlarmRearmResult(FAULT, off_confirmed=True, on_confirmed=True),
         AlarmRearmResult(START, off_confirmed=True, on_confirmed=True),
@@ -116,10 +116,21 @@ async def test_rearm_honours_the_chosen_types_and_can_skip_the_read_back() -> No
     async with _api(server) as api:
         results = await api.rearm_alarm_switches(VIN, [GEOFENCE], pause=0, verify=False)
     assert server.puts() == [(2, 0, 0), (2, 1, 1)]
-    assert all(kind == "PUT" for kind, *_ in server.log)
+    assert [kind for kind, *_ in server.log] == ["GET", "PUT", "PUT"]
     assert results == [
         AlarmRearmResult(GEOFENCE, off_confirmed=False, on_confirmed=False)
     ]
+
+
+@pytest.mark.asyncio
+async def test_rearm_leaves_types_that_are_off_alone() -> None:
+    server = FakeAlarmServer()
+    server.state[FAULT.value] = (0, 0)
+    async with _api(server) as api:
+        results = await api.rearm_alarm_switches(VIN, pause=0)
+    assert server.puts() == [(3, 0, 0), (3, 1, 1)]
+    assert server.state[FAULT.value] == (0, 0)
+    assert [r.alarm_type for r in results] == [START]
 
 
 @pytest.mark.asyncio

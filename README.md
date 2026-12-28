@@ -55,7 +55,8 @@ for result in results:
 ```
 
 Each type is sent as its own request, with a read-back after each change. The
-switch is always turned back on, even if something fails in between.
+switch is always turned back on, even if something fails in between. Types that
+are already off are left alone and are not in the results.
 `set_alarm_switches(types, vin, enabled=False)` turns types off directly.
 
 ## Push token at login
