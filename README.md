@@ -8,13 +8,13 @@ MG iSMART is the connectivity system in your MG car (MG5 MG4, ZS...).
 
 Presets are classmethods on `SaicApiConfiguration`. Each takes `(username, password, **overrides)`.
 
-| Preset | `base_uri` | `region` | `tenant_id` | `device_app_id` |
-|---|---|---|---|---|
-| `mg_eu()` | `https://gateway-mg-eu.soimt.com/api.app/v1/` | `eu` | `459771` | `com.saicmotor.europecar` |
-| `mg_au()` | `https://gateway-mg-au.soimt.com/api.app/v1/` | `au` | `459771` | `com.saicmotor.europecar` |
-| `mg_tr()` | `https://gateway-mg-tr.soimt.com/api.app/v1/` | `tr` | `459771` | `com.saicmotor.europecar` |
-| `mg_br()` | `https://gateway-mg-br.soimt.com/api.app/v1/` | `br` | `459771` | `com.saicmotor.europecar` |
-| `maxus_eu()` | `https://gateway-maxus-eu.soimt.com/api.app/v1/` | `eu` | `590224` | `com.saicmaxus.ismarteu` |
+| Preset | `base_uri` | `region` | `tenant_id` | `device_app_id` | `push_device_app_id` |
+|---|---|---|---|---|---|
+| `mg_eu()` | `https://gateway-mg-eu.soimt.com/api.app/v1/` | `eu` | `459771` | `com.saicmotor.europecar` | `europecar` |
+| `mg_au()` | `https://gateway-mg-au.soimt.com/api.app/v1/` | `au` | `459771` | `com.saicmotor.europecar` | `au` |
+| `mg_tr()` | `https://gateway-mg-tr.soimt.com/api.app/v1/` | `tr` | `459771` | `com.saicmotor.europecar` | not known |
+| `mg_br()` | `https://gateway-mg-br.soimt.com/api.app/v1/` | `br` | `459771` | `com.saicmotor.europecar` | not known |
+| `maxus_eu()` | `https://gateway-maxus-eu.soimt.com/api.app/v1/` | `eu` | `590224` | `com.saicmaxus.ismarteu` | not known |
 
 MAXUS Europe vehicles use the same API. The `maxus_eu()` values were confirmed by a live traffic capture of the MAXUS app.
 
@@ -40,6 +40,23 @@ Supported functionality (partial list, check the code for more)
 ## Prerequisites
 
 You have an iSMART account (can be created in the iSMART app)
+
+## Push token at login
+
+The regional Android apps tie real-time pushes (FCM) to a session by sending
+their FCM token at login, as `deviceId=<token>###<app id>` with `deviceType=1`.
+Set `push_token` and login does the same, so SAIC delivers pushes to that token
+(getting the token and listening for pushes is up to you):
+
+```python
+config = SaicApiConfiguration.mg_au(username, password, push_token=fcm_token)
+```
+
+The app id is `push_device_app_id`, used instead of `device_app_id`. `mg_eu()` and `mg_au()` set the one captured
+from that app's login. For the other presets it isn't known yet, and the plain
+constructor doesn't set one: there, login raises a `SaicApiException` unless you
+pass `push_device_app_id="..."` yourself.
+Without a push token, login is unchanged (`device_app_id`, `deviceType=0`).
 
 ## Errors
 
