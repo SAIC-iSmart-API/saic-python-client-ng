@@ -60,28 +60,29 @@ class AbstractSaicApi:
             "Accept": "application/json",
             "Authorization": "Basic c3dvcmQ6c3dvcmRfc2VjcmV0",
         }
+        # The deviceId is "<push registration>###<app>". With a push token, log in
+        # as the Android app does, so SAIC sends real-time pushes to it.
         if push_token := self.__configuration.push_token:
-            # Bind this session to a real FCM registration, exactly as the
-            # Android app does, so SAIC sends real-time pushes to it.
-            if not (suffix := self.__configuration.push_device_suffix):
+            device_token = push_token
+            device_suffix = self.__configuration.push_device_suffix
+            device_type = "1"
+            if not device_suffix:
                 raise SaicApiException(
                     "A push token is set but push_device_suffix is not. Use a preset that has one, or set it."
                 )
-            device_id = f"{push_token}###{suffix}"
-            device_type = "1"
         else:
-            firebase_device_id = (
+            device_token = (
                 "simulator*********************************************"
                 + str(int(datetime.datetime.now().timestamp()))
             )
-            device_id = f"{firebase_device_id}###{self.__configuration.device_app_id}"
+            device_suffix = self.__configuration.device_app_id
             device_type = "0"  # 2 for huawei
         form_body = {
             "grant_type": "password",
             "username": self.__configuration.username,
             "password": sha1_hex_digest(self.__configuration.password),
             "scope": "all",
-            "deviceId": device_id,
+            "deviceId": f"{device_token}###{device_suffix}",
             "deviceType": device_type,
             "language": "EN",
         }
