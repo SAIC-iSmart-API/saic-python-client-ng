@@ -24,7 +24,7 @@ Supported functionality (partial list, check the code for more)
 * set alarm switches
 * get message list
 * get vehicle status
-* get cached vehicle status (does not wake the car)
+* get cached vehicle status (does not wake the car); `raw_data` holds the reply as SAIC sent it, including fields this library doesn't know yet
 * get charging status
 * lock vehicle
 * unlock vehicle
