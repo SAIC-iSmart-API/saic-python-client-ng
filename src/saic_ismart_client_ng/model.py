@@ -11,8 +11,8 @@ MAXUS_EU_TENANT_ID = "590224"
 MAXUS_EU_DEVICE_APP_ID = "com.saicmaxus.ismarteu"
 # What the regional Android apps send after ``###`` in the deviceId at login,
 # captured from each app (com.saicmotor.iov.europe and com.saicmotor.iov.au)
-MG_EU_PUSH_DEVICE_SUFFIX = "europecar"
-MG_AU_PUSH_DEVICE_SUFFIX = "au"
+MG_EU_PUSH_DEVICE_APP_ID = "europecar"
+MG_AU_PUSH_DEVICE_APP_ID = "au"
 
 
 class SaicApiConfiguration:
@@ -31,7 +31,7 @@ class SaicApiConfiguration:
         device_app_id: str = "com.saicmotor.europecar",
         *,
         push_token: str | None = None,
-        push_device_suffix: str | None = None,
+        push_device_app_id: str | None = None,
     ) -> None:
         self.__username = username
         self.__password = password
@@ -44,14 +44,14 @@ class SaicApiConfiguration:
         self.__read_timeout = read_timeout
         self.__device_app_id = device_app_id
         self.push_token = push_token
-        self.push_device_suffix = push_device_suffix
+        self.push_device_app_id = push_device_app_id
 
     @classmethod
     def mg_eu(cls, username: str, password: str, **kwargs: Any) -> SaicApiConfiguration:
-        """Build the configuration for MG iSMART in Europe (the defaults, plus the push suffix)."""
+        """Build the configuration for MG iSMART in Europe (the defaults, plus the push app id)."""
         kwargs.setdefault("base_uri", MG_EU_BASE_URI)
         kwargs.setdefault("region", "eu")
-        kwargs.setdefault("push_device_suffix", MG_EU_PUSH_DEVICE_SUFFIX)
+        kwargs.setdefault("push_device_app_id", MG_EU_PUSH_DEVICE_APP_ID)
         return cls(username, password, **kwargs)
 
     @classmethod
@@ -59,7 +59,7 @@ class SaicApiConfiguration:
         """Build the configuration for MG iSMART in Australia and New Zealand."""
         kwargs.setdefault("base_uri", MG_AU_BASE_URI)
         kwargs.setdefault("region", "au")
-        kwargs.setdefault("push_device_suffix", MG_AU_PUSH_DEVICE_SUFFIX)
+        kwargs.setdefault("push_device_app_id", MG_AU_PUSH_DEVICE_APP_ID)
         return cls(username, password, **kwargs)
 
     @classmethod
@@ -140,7 +140,7 @@ class SaicApiConfiguration:
 
         When set, login presents it the way the Android app does, so SAIC
         delivers real-time pushes to that registration. It can be changed at
-        any time; the next login uses it. It needs ``push_device_suffix``.
+        any time; the next login uses it. It needs ``push_device_app_id``.
         """
         return self.__push_token
 
@@ -149,16 +149,16 @@ class SaicApiConfiguration:
         self.__push_token = value or None
 
     @property
-    def push_device_suffix(self) -> str | None:
-        """What follows ``###`` in the deviceId at login with a push token.
+    def push_device_app_id(self) -> str | None:
+        """The app id sent at login with a push token, instead of device_app_id.
 
         Set by the presets whose app's value is known.
         """
-        return self.__push_device_suffix
+        return self.__push_device_app_id
 
-    @push_device_suffix.setter
-    def push_device_suffix(self, value: str | None) -> None:
+    @push_device_app_id.setter
+    def push_device_app_id(self, value: str | None) -> None:
         if value and "#" in value:
-            msg = f"push_device_suffix must not contain '#': {value!r}"
+            msg = f"push_device_app_id must not contain '#': {value!r}"
             raise ValueError(msg)
-        self.__push_device_suffix = value or None
+        self.__push_device_app_id = value or None

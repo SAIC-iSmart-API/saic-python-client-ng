@@ -66,7 +66,7 @@ async def test_push_token_can_be_changed_between_logins() -> None:
 
 
 @pytest.mark.asyncio
-async def test_australian_region_logs_in_with_the_au_apps_suffix() -> None:
+async def test_australian_region_logs_in_with_the_au_apps_id() -> None:
     # Captured from the AU/NZ app's own login (Dec 2026): ``###au``.
     config = SaicApiConfiguration.mg_au(
         "user@example.com", "password", push_token="abc:APA91xyz"
@@ -77,12 +77,12 @@ async def test_australian_region_logs_in_with_the_au_apps_suffix() -> None:
 
 
 @pytest.mark.asyncio
-async def test_an_explicit_suffix_overrides_the_preset() -> None:
+async def test_an_explicit_app_id_overrides_the_preset() -> None:
     config = SaicApiConfiguration.mg_au(
         "user@example.com",
         "password",
         push_token="abc:APA91xyz",
-        push_device_suffix="europecar",
+        push_device_app_id="europecar",
     )
     assert (await _login_body(config))["deviceId"] == "abc:APA91xyz###europecar"
 
@@ -97,19 +97,19 @@ async def test_an_explicit_suffix_overrides_the_preset() -> None:
         SaicApiConfiguration.maxus_eu,
     ],
 )
-async def test_apps_with_no_known_suffix_need_an_explicit_one(
+async def test_apps_with_no_known_app_id_need_an_explicit_one(
     preset: Callable[..., SaicApiConfiguration],
 ) -> None:
     config = preset("user@example.com", "password", push_token="t")
-    with pytest.raises(SaicApiException, match="push_device_suffix is not"):
+    with pytest.raises(SaicApiException, match="push_device_app_id is not"):
         await _login_body(config)
-    config.push_device_suffix = "custom"
+    config.push_device_app_id = "custom"
     assert (await _login_body(config))["deviceId"] == "t###custom"
 
 
-def test_a_suffix_with_the_separator_is_rejected() -> None:
+def test_an_app_id_with_the_separator_is_rejected() -> None:
     with pytest.raises(ValueError, match="must not contain '#'"):
-        SaicApiConfiguration("user@example.com", "password", push_device_suffix="#a")
+        SaicApiConfiguration("user@example.com", "password", push_device_app_id="#a")
     config = SaicApiConfiguration("user@example.com", "password")
     with pytest.raises(ValueError, match="must not contain '#'"):
-        config.push_device_suffix = "#a"
+        config.push_device_app_id = "#a"

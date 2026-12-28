@@ -60,29 +60,29 @@ class AbstractSaicApi:
             "Accept": "application/json",
             "Authorization": "Basic c3dvcmQ6c3dvcmRfc2VjcmV0",
         }
-        # The deviceId is "<push registration>###<app>". With a push token, log in
+        # The deviceId is "<push registration>###<app id>". With a push token, log in
         # as the Android app does, so SAIC sends real-time pushes to it.
         if push_token := self.__configuration.push_token:
             device_token = push_token
-            device_suffix = self.__configuration.push_device_suffix
+            device_app_id = self.__configuration.push_device_app_id
             device_type = "1"
-            if not device_suffix:
+            if not device_app_id:
                 raise SaicApiException(
-                    "A push token is set but push_device_suffix is not. Use a preset that has one, or set it."
+                    "A push token is set but push_device_app_id is not. Use a preset that has one, or set it."
                 )
         else:
             device_token = (
                 "simulator*********************************************"
                 + str(int(datetime.datetime.now().timestamp()))
             )
-            device_suffix = self.__configuration.device_app_id
+            device_app_id = self.__configuration.device_app_id
             device_type = "0"  # 2 for huawei
         form_body = {
             "grant_type": "password",
             "username": self.__configuration.username,
             "password": sha1_hex_digest(self.__configuration.password),
             "scope": "all",
-            "deviceId": f"{device_token}###{device_suffix}",
+            "deviceId": f"{device_token}###{device_app_id}",
             "deviceType": device_type,
             "language": "EN",
         }
