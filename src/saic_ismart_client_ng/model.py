@@ -6,13 +6,17 @@ MG_EU_BASE_URI = "https://gateway-mg-eu.soimt.com/api.app/v1/"
 MG_AU_BASE_URI = "https://gateway-mg-au.soimt.com/api.app/v1/"
 MG_TR_BASE_URI = "https://gateway-mg-tr.soimt.com/api.app/v1/"
 MG_BR_BASE_URI = "https://gateway-mg-br.soimt.com/api.app/v1/"
+MG_IL_BASE_URI = "https://gateway-mg-il.soimt.com/api.app/v1/"
 MAXUS_EU_BASE_URI = "https://gateway-maxus-eu.soimt.com/api.app/v1/"
 MAXUS_EU_TENANT_ID = "590224"
 MAXUS_EU_DEVICE_APP_ID = "com.saicmaxus.ismarteu"
 # What the regional Android apps send after ``###`` in the deviceId at login,
-# captured from each app (com.saicmotor.iov.europe and com.saicmotor.iov.au)
-MG_EU_PUSH_DEVICE_APP_ID = "europecar"
-MG_AU_PUSH_DEVICE_APP_ID = "au"
+# captured from each app's own login
+MG_EU_PUSH_DEVICE_APP_ID = "europecar"  # com.saicmotor.iov.europe
+MG_AU_PUSH_DEVICE_APP_ID = "au"  # com.saicmotor.iov.au
+MG_TR_PUSH_DEVICE_APP_ID = "turkey"  # com.mgismart.turkeyapp
+MG_BR_PUSH_DEVICE_APP_ID = "sacar"  # com.saicmotor.iov.sa
+MG_IL_PUSH_DEVICE_APP_ID = "israel"  # com.mgismart.israel
 
 
 class SaicApiConfiguration:
@@ -67,6 +71,7 @@ class SaicApiConfiguration:
         """Build the configuration for MG iSMART in Türkiye."""
         kwargs.setdefault("base_uri", MG_TR_BASE_URI)
         kwargs.setdefault("region", "tr")
+        kwargs.setdefault("push_device_app_id", MG_TR_PUSH_DEVICE_APP_ID)
         return cls(username, password, **kwargs)
 
     @classmethod
@@ -74,6 +79,15 @@ class SaicApiConfiguration:
         """Build the configuration for MG iSMART in Brazil (the "MG i-SMART LATAM" app)."""
         kwargs.setdefault("base_uri", MG_BR_BASE_URI)
         kwargs.setdefault("region", "br")
+        kwargs.setdefault("push_device_app_id", MG_BR_PUSH_DEVICE_APP_ID)
+        return cls(username, password, **kwargs)
+
+    @classmethod
+    def mg_il(cls, username: str, password: str, **kwargs: Any) -> SaicApiConfiguration:
+        """Build the configuration for MG iSMART in Israel."""
+        kwargs.setdefault("base_uri", MG_IL_BASE_URI)
+        kwargs.setdefault("region", "il")
+        kwargs.setdefault("push_device_app_id", MG_IL_PUSH_DEVICE_APP_ID)
         return cls(username, password, **kwargs)
 
     @classmethod

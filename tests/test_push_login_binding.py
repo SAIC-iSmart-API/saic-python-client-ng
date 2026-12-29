@@ -77,6 +77,25 @@ async def test_australian_region_logs_in_with_the_au_apps_id() -> None:
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("preset", "app_id"),
+    [
+        (SaicApiConfiguration.mg_tr, "turkey"),
+        (SaicApiConfiguration.mg_br, "sacar"),
+        (SaicApiConfiguration.mg_il, "israel"),
+    ],
+)
+async def test_other_regions_log_in_with_their_own_apps_id(
+    preset: Callable[..., SaicApiConfiguration], app_id: str
+) -> None:
+    # Each captured from that region's own Android app (Dec 2026).
+    config = preset("user@example.com", "password", push_token="abc:APA91xyz")
+    body = await _login_body(config)
+    assert body["deviceId"] == f"abc:APA91xyz###{app_id}"
+    assert body["deviceType"] == "1"
+
+
+@pytest.mark.asyncio
 async def test_an_explicit_app_id_overrides_the_preset() -> None:
     config = SaicApiConfiguration.mg_au(
         "user@example.com",
@@ -92,8 +111,6 @@ async def test_an_explicit_app_id_overrides_the_preset() -> None:
     "preset",
     [
         SaicApiConfiguration,
-        SaicApiConfiguration.mg_tr,
-        SaicApiConfiguration.mg_br,
         SaicApiConfiguration.maxus_eu,
     ],
 )
