@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import base64
 from dataclasses import asdict
 import datetime
 import logging
@@ -40,6 +41,11 @@ if TYPE_CHECKING:
 
 logger = logging.getLogger(__name__)
 
+# The app's own client id and secret, the same for every user of the app
+LOGIN_AUTHORIZATION = "Basic c3dvcmQ6c3dvcmRfc2VjcmV0"
+# The MG Thailand app (com.saicmotor.ismartthai) has its own
+THAI_LOGIN_AUTHORIZATION = "Basic YXBwOmFwcF9zZWNyZXQ="
+
 
 def _from_data[T: IsDataclass](data_class: type[T], data: Any) -> T:
     """Build the reply's dataclass from SAIC's ``data``.
@@ -68,10 +74,13 @@ class AbstractSaicApi:
         await self.__api_client.close()
 
     async def login(self) -> LoginResp:
+        is_thai = self.__configuration.region.lower() == "th"
         headers = {
             "Content-Type": "application/x-www-form-urlencoded",
             "Accept": "application/json",
-            "Authorization": "Basic c3dvcmQ6c3dvcmRfc2VjcmV0",
+            "Authorization": THAI_LOGIN_AUTHORIZATION
+            if is_thai
+            else LOGIN_AUTHORIZATION,
         }
         # The deviceId is "<push registration>###<app id>". With a push token, log in
         # as the Android app does, so SAIC sends real-time pushes to it.
@@ -93,12 +102,19 @@ class AbstractSaicApi:
         form_body = {
             "grant_type": "password",
             "username": self.__configuration.username,
-            "password": sha1_hex_digest(self.__configuration.password),
+            "password": (
+                base64.b64encode(self.__configuration.password.encode("utf-8")).decode(
+                    "ascii"
+                )
+                if is_thai
+                else sha1_hex_digest(self.__configuration.password)
+            ),
             "scope": "all",
             "deviceId": f"{device_token}###{device_app_id}",
             "deviceType": device_type,
-            "language": "EN",
         }
+        if not is_thai:  # the Thai app doesn't send it
+            form_body["language"] = "EN"
 
         if self.__configuration.username_is_email:
             form_body.update({"loginType": "2"})
@@ -109,6 +125,10 @@ class AbstractSaicApi:
                     "countryCode": self.__configuration.phone_country_code,
                 }
             )
+            number = self.__configuration.username
+            if is_thai and number.isdigit() and not number.startswith("0"):
+                # The Thai app sends the number with its leading 0
+                form_body["username"] = f"0{number}"
         else:
             raise SaicApiException(
                 "Username is not an email but no phone number country code has been provided."

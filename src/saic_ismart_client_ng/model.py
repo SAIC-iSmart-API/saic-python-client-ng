@@ -5,14 +5,18 @@ from typing import Any
 MG_EU_BASE_URI = "https://gateway-mg-eu.soimt.com/api.app/v1/"
 MG_AU_BASE_URI = "https://gateway-mg-au.soimt.com/api.app/v1/"
 MG_TR_BASE_URI = "https://gateway-mg-tr.soimt.com/api.app/v1/"
+MG_TH_BASE_URI = "https://gateway-mg-th.soimt.com/api.app/v1/"
 MG_BR_BASE_URI = "https://gateway-mg-br.soimt.com/api.app/v1/"
 MAXUS_EU_BASE_URI = "https://gateway-maxus-eu.soimt.com/api.app/v1/"
 MAXUS_EU_TENANT_ID = "590224"
 MAXUS_EU_DEVICE_APP_ID = "com.saicmaxus.ismarteu"
+MG_TH_DEVICE_APP_ID = "com.saicmotor.ismartthai"
 # What the regional Android apps send after ``###`` in the deviceId at login,
-# captured from each app (com.saicmotor.iov.europe and com.saicmotor.iov.au)
+# captured from each app (com.saicmotor.iov.europe, com.saicmotor.iov.au and
+# com.saicmotor.ismartthai)
 MG_EU_PUSH_DEVICE_APP_ID = "europecar"
 MG_AU_PUSH_DEVICE_APP_ID = "au"
+MG_TH_PUSH_DEVICE_APP_ID = "AndroidThaiBom3"
 
 
 class SaicApiConfiguration:
@@ -67,6 +71,19 @@ class SaicApiConfiguration:
         """Build the configuration for MG iSMART in Türkiye."""
         kwargs.setdefault("base_uri", MG_TR_BASE_URI)
         kwargs.setdefault("region", "tr")
+        return cls(username, password, **kwargs)
+
+    @classmethod
+    def mg_th(cls, username: str, password: str, **kwargs: Any) -> SaicApiConfiguration:
+        """Build the configuration for MG iSMART in Thailand.
+
+        The app only logs in with a phone number: pass
+        ``username_is_email=False`` and ``phone_country_code="66"``.
+        """
+        kwargs.setdefault("base_uri", MG_TH_BASE_URI)
+        kwargs.setdefault("region", "th")
+        kwargs.setdefault("device_app_id", MG_TH_DEVICE_APP_ID)
+        kwargs.setdefault("push_device_app_id", MG_TH_PUSH_DEVICE_APP_ID)
         return cls(username, password, **kwargs)
 
     @classmethod

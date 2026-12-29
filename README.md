@@ -13,10 +13,21 @@ Presets are classmethods on `SaicApiConfiguration`. Each takes `(username, passw
 | `mg_eu()` | `https://gateway-mg-eu.soimt.com/api.app/v1/` | `eu` | `459771` | `com.saicmotor.europecar` | `europecar` |
 | `mg_au()` | `https://gateway-mg-au.soimt.com/api.app/v1/` | `au` | `459771` | `com.saicmotor.europecar` | `au` |
 | `mg_tr()` | `https://gateway-mg-tr.soimt.com/api.app/v1/` | `tr` | `459771` | `com.saicmotor.europecar` | not known |
+| `mg_th()` | `https://gateway-mg-th.soimt.com/api.app/v1/` | `th` | `459771` | `com.saicmotor.ismartthai` | `AndroidThaiBom3` |
 | `mg_br()` | `https://gateway-mg-br.soimt.com/api.app/v1/` | `br` | `459771` | `com.saicmotor.europecar` | not known |
 | `maxus_eu()` | `https://gateway-maxus-eu.soimt.com/api.app/v1/` | `eu` | `590224` | `com.saicmaxus.ismarteu` | not known |
 
 MAXUS Europe vehicles use the same API. The `maxus_eu()` values were confirmed by a live traffic capture of the MAXUS app.
+
+Thailand logs in differently from the other regions, and the library handles that for region `th`: the Thai app's own `Authorization` header, the password in base64 instead of SHA-1, and phone numbers sent with their leading 0. The app only logs in with a phone number:
+
+```python
+config = SaicApiConfiguration.mg_th(
+    "0812345678", "password", username_is_email=False, phone_country_code="66"
+)
+```
+
+A Thai owner has confirmed that login and reading the car's data work. Remote commands don't work there yet: locking and lowering the windows both failed, and the cause isn't known.
 
 Supported functionality (partial list, check the code for more)
 
@@ -70,10 +81,11 @@ Set `push_token` and login does the same, so SAIC delivers pushes to that token
 config = SaicApiConfiguration.mg_au(username, password, push_token=fcm_token)
 ```
 
-The app id is `push_device_app_id`, used instead of `device_app_id`. `mg_eu()` and `mg_au()` set the one captured
+The app id is `push_device_app_id`, used instead of `device_app_id`. `mg_eu()`, `mg_au()` and `mg_th()` set the one captured
 from that app's login. For the other presets it isn't known yet, and the plain
 constructor doesn't set one: there, login raises a `SaicApiException` unless you
 pass `push_device_app_id="..."` yourself.
+The token has to come from that region's own app. No Thai owner has confirmed a push arriving yet.
 Without a push token, login is unchanged (`device_app_id`, `deviceType=0`).
 
 ## Errors
