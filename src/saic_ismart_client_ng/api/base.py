@@ -43,6 +43,19 @@ if TYPE_CHECKING:
 logger = logging.getLogger(__name__)
 
 
+def _from_data[T: IsDataclass](data_class: type[T], data: Any) -> T:
+    """Build the reply's dataclass from SAIC's ``data``.
+
+    A class with ``KEEPS_RAW_DATA`` also gets ``data`` itself in ``raw_data``,
+    so fields the typed ones don't know about aren't lost (e.g.
+    VehicleStatusCacheResp).
+    """
+    result = dacite.from_dict(data_class, data)
+    if getattr(data_class, "KEEPS_RAW_DATA", False) and isinstance(data, dict):
+        result.raw_data = data  # type: ignore[attr-defined]
+    return result
+
+
 class AbstractSaicApi:
     def __init__(
         self,
@@ -84,10 +97,23 @@ class AbstractSaicApi:
             "Accept": "application/json",
             "Authorization": authorization,
         }
-        firebase_device_id = (
-            "simulator*********************************************"
-            + str(int(datetime.datetime.now().timestamp()))
-        )
+        # The deviceId is "<push registration>###<app id>". With a push token, log in
+        # as the Android app does, so SAIC sends real-time pushes to it.
+        if push_token := self.__configuration.push_token:
+            device_token = push_token
+            device_app_id = self.__configuration.push_device_app_id
+            device_type = "1"
+            if not device_app_id:
+                raise SaicApiException(
+                    "A push token is set but push_device_app_id is not. Use a preset that has one, or set it."
+                )
+        else:
+            device_token = (
+                "simulator*********************************************"
+                + str(int(datetime.datetime.now().timestamp()))
+            )
+            device_app_id = self.__configuration.device_app_id
+            device_type = "0"  # 2 for huawei
         form_body = {
             "grant_type": "password",
             "username": self.__configuration.username,
@@ -99,8 +125,8 @@ class AbstractSaicApi:
                 else sha1_hex_digest(self.__configuration.password)
             ),
             "scope": "all",
-            "deviceId": f"{firebase_device_id}###{self.__configuration.device_app_id}",
-            "deviceType": "0",  # 2 for huawei
+            "deviceId": f"{device_token}###{device_app_id}",
+            "deviceType": device_type,
             "language": "TH" if is_thai else "EN",
         }
 
@@ -374,7 +400,7 @@ class AbstractSaicApi:
             if data_class is None:
                 return None
             if "data" in json_data:
-                return dacite.from_dict(data_class, json_data["data"])
+                return _from_data(data_class, json_data["data"])
             if allow_null_body:
                 return None
             msg = (

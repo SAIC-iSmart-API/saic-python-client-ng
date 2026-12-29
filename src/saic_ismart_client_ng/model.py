@@ -11,6 +11,10 @@ MAXUS_EU_BASE_URI = "https://gateway-maxus-eu.soimt.com/api.app/v1/"
 MAXUS_EU_TENANT_ID = "590224"
 MAXUS_EU_DEVICE_APP_ID = "com.saicmaxus.ismarteu"
 MAXUS_TH_DEVICE_APP_ID = "com.saicmotor.ismartthai"
+# What the regional Android apps send after ``###`` in the deviceId at login,
+# captured from each app (com.saicmotor.iov.europe and com.saicmotor.iov.au)
+MG_EU_PUSH_DEVICE_APP_ID = "europecar"
+MG_AU_PUSH_DEVICE_APP_ID = "au"
 
 
 class SaicApiConfiguration:
@@ -29,6 +33,8 @@ class SaicApiConfiguration:
         device_app_id: str = "com.saicmotor.europecar",
         *,
         login_authorization: str | None = None,
+        push_token: str | None = None,
+        push_device_app_id: str | None = None,
     ) -> None:
         self.__username = username
         self.__password = password
@@ -41,12 +47,15 @@ class SaicApiConfiguration:
         self.__read_timeout = read_timeout
         self.__device_app_id = device_app_id
         self.__login_authorization = login_authorization
+        self.push_token = push_token
+        self.push_device_app_id = push_device_app_id
 
     @classmethod
     def mg_eu(cls, username: str, password: str, **kwargs: Any) -> SaicApiConfiguration:
-        """Build the configuration for MG iSMART in Europe (the defaults)."""
+        """Build the configuration for MG iSMART in Europe (the defaults, plus the push app id)."""
         kwargs.setdefault("base_uri", MG_EU_BASE_URI)
         kwargs.setdefault("region", "eu")
+        kwargs.setdefault("push_device_app_id", MG_EU_PUSH_DEVICE_APP_ID)
         return cls(username, password, **kwargs)
 
     @classmethod
@@ -54,6 +63,7 @@ class SaicApiConfiguration:
         """Build the configuration for MG iSMART in Australia and New Zealand."""
         kwargs.setdefault("base_uri", MG_AU_BASE_URI)
         kwargs.setdefault("region", "au")
+        kwargs.setdefault("push_device_app_id", MG_AU_PUSH_DEVICE_APP_ID)
         return cls(username, password, **kwargs)
 
     @classmethod
@@ -139,3 +149,32 @@ class SaicApiConfiguration:
     @property
     def login_authorization(self) -> str | None:
         return self.__login_authorization
+
+    @property
+    def push_token(self) -> str | None:
+        """An FCM registration token to bind to the session at login.
+
+        When set, login presents it the way the Android app does, so SAIC
+        delivers real-time pushes to that registration. It can be changed at
+        any time; the next login uses it. It needs ``push_device_app_id``.
+        """
+        return self.__push_token
+
+    @push_token.setter
+    def push_token(self, value: str | None) -> None:
+        self.__push_token = value or None
+
+    @property
+    def push_device_app_id(self) -> str | None:
+        """The app id sent at login with a push token, instead of device_app_id.
+
+        Set by the presets whose app's value is known.
+        """
+        return self.__push_device_app_id
+
+    @push_device_app_id.setter
+    def push_device_app_id(self, value: str | None) -> None:
+        if value and "#" in value:
+            msg = f"push_device_app_id must not contain '#': {value!r}"
+            raise ValueError(msg)
+        self.__push_device_app_id = value or None
