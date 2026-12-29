@@ -13,43 +13,21 @@ Presets are classmethods on `SaicApiConfiguration`. Each takes `(username, passw
 | `mg_eu()` | `https://gateway-mg-eu.soimt.com/api.app/v1/` | `eu` | `459771` | `com.saicmotor.europecar` | `europecar` |
 | `mg_au()` | `https://gateway-mg-au.soimt.com/api.app/v1/` | `au` | `459771` | `com.saicmotor.europecar` | `au` |
 | `mg_tr()` | `https://gateway-mg-tr.soimt.com/api.app/v1/` | `tr` | `459771` | `com.saicmotor.europecar` | not known |
-| `mg_th()` | `https://gateway-mg-th.soimt.com/api.app/v1/` | `th` | `459771` | `com.saicmotor.ismartthai` | not known |
+| `mg_th()` | `https://gateway-mg-th.soimt.com/api.app/v1/` | `th` | `459771` | `com.saicmotor.ismartthai` | `AndroidThaiBom3` |
 | `mg_br()` | `https://gateway-mg-br.soimt.com/api.app/v1/` | `br` | `459771` | `com.saicmotor.europecar` | not known |
 | `maxus_eu()` | `https://gateway-maxus-eu.soimt.com/api.app/v1/` | `eu` | `590224` | `com.saicmaxus.ismarteu` | not known |
 
 MAXUS Europe vehicles use the same API. The `maxus_eu()` values were confirmed by a live traffic capture of the MAXUS app.
 
-For Thailand, supply `login_authorization` as the complete `Authorization` header
-(`Basic ...`) from the app's login request. Keep it secret; do not commit it or the
-traffic capture. For phone login, also set `username_is_email=False` and
-`phone_country_code="66"`. For example:
+Thailand logs in differently from the other regions, and the library handles that for region `th`: the Thai app's own `Authorization` header, the password in base64 instead of SHA-1, and phone numbers sent with their leading 0. The app only logs in with a phone number:
 
 ```python
-import os
-
-from saic_ismart_client_ng.model import SaicApiConfiguration
-
 config = SaicApiConfiguration.mg_th(
-    os.environ["SAIC_USERNAME"],
-    os.environ["SAIC_PASSWORD"],
-    username_is_email=False,
-    phone_country_code="66",
-    login_authorization=os.environ["SAIC_LOGIN_AUTHORIZATION"],
+    "0812345678", "password", username_is_email=False, phone_country_code="66"
 )
 ```
 
-For the Thailand example, copy `examples/.env.example` to `examples/.env` and
-set the complete authorization header there:
-
-```dotenv
-SAIC_LOGIN_AUTHORIZATION="Basic ..."
-```
-
-Existing environment variables take precedence over `.env`. The example's
-username and password are configured separately in `examples/main.py`.
-The example requests both vehicle status and charging management data for each
-vehicle. If SAIC reports that vehicle access has been revoked, restore the
-account's authorization to that vehicle in the app before retrying.
+A Thai owner has confirmed that login and reading the car's data work. Remote commands don't work there yet: locking and lowering the windows both failed, and the cause isn't known.
 
 Supported functionality (partial list, check the code for more)
 
@@ -103,10 +81,11 @@ Set `push_token` and login does the same, so SAIC delivers pushes to that token
 config = SaicApiConfiguration.mg_au(username, password, push_token=fcm_token)
 ```
 
-The app id is `push_device_app_id`, used instead of `device_app_id`. `mg_eu()` and `mg_au()` set the one captured
+The app id is `push_device_app_id`, used instead of `device_app_id`. `mg_eu()`, `mg_au()` and `mg_th()` set the one captured
 from that app's login. For the other presets it isn't known yet, and the plain
 constructor doesn't set one: there, login raises a `SaicApiException` unless you
 pass `push_device_app_id="..."` yourself.
+The token has to come from that region's own app. No Thai owner has confirmed a push arriving yet.
 Without a push token, login is unchanged (`device_app_id`, `deviceType=0`).
 
 ## Errors

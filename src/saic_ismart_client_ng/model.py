@@ -10,11 +10,13 @@ MG_BR_BASE_URI = "https://gateway-mg-br.soimt.com/api.app/v1/"
 MAXUS_EU_BASE_URI = "https://gateway-maxus-eu.soimt.com/api.app/v1/"
 MAXUS_EU_TENANT_ID = "590224"
 MAXUS_EU_DEVICE_APP_ID = "com.saicmaxus.ismarteu"
-MAXUS_TH_DEVICE_APP_ID = "com.saicmotor.ismartthai"
+MG_TH_DEVICE_APP_ID = "com.saicmotor.ismartthai"
 # What the regional Android apps send after ``###`` in the deviceId at login,
-# captured from each app (com.saicmotor.iov.europe and com.saicmotor.iov.au)
+# captured from each app (com.saicmotor.iov.europe, com.saicmotor.iov.au and
+# com.saicmotor.ismartthai)
 MG_EU_PUSH_DEVICE_APP_ID = "europecar"
 MG_AU_PUSH_DEVICE_APP_ID = "au"
+MG_TH_PUSH_DEVICE_APP_ID = "AndroidThaiBom3"
 
 
 class SaicApiConfiguration:
@@ -32,7 +34,6 @@ class SaicApiConfiguration:
         read_timeout: float = 5.0,
         device_app_id: str = "com.saicmotor.europecar",
         *,
-        login_authorization: str | None = None,
         push_token: str | None = None,
         push_device_app_id: str | None = None,
     ) -> None:
@@ -46,7 +47,6 @@ class SaicApiConfiguration:
         self.__sms_delivery_delay = sms_delivery_delay
         self.__read_timeout = read_timeout
         self.__device_app_id = device_app_id
-        self.__login_authorization = login_authorization
         self.push_token = push_token
         self.push_device_app_id = push_device_app_id
 
@@ -75,10 +75,15 @@ class SaicApiConfiguration:
 
     @classmethod
     def mg_th(cls, username: str, password: str, **kwargs: Any) -> SaicApiConfiguration:
-        """Build the configuration for MG iSMART in Thailand."""
+        """Build the configuration for MG iSMART in Thailand.
+
+        The app only logs in with a phone number: pass
+        ``username_is_email=False`` and ``phone_country_code="66"``.
+        """
         kwargs.setdefault("base_uri", MG_TH_BASE_URI)
         kwargs.setdefault("region", "th")
-        kwargs.setdefault("device_app_id", MAXUS_TH_DEVICE_APP_ID)
+        kwargs.setdefault("device_app_id", MG_TH_DEVICE_APP_ID)
+        kwargs.setdefault("push_device_app_id", MG_TH_PUSH_DEVICE_APP_ID)
         return cls(username, password, **kwargs)
 
     @classmethod
@@ -145,10 +150,6 @@ class SaicApiConfiguration:
     @property
     def device_app_id(self) -> str:
         return self.__device_app_id
-
-    @property
-    def login_authorization(self) -> str | None:
-        return self.__login_authorization
 
     @property
     def push_token(self) -> str | None:
