@@ -302,6 +302,26 @@ class ChrgMgmtData:
         return bool(self.bmsChrgSts is not None and self.bmsChrgSts in (1, 3, 10, 12))
 
     @property
+    def is_discharging(self) -> bool:
+        """True while the car is powering something (V2L or V2X)."""
+        return self.bmsChrgSts == BmsChargingStatusCode.V2X_DISCHARGING.value
+
+    @property
+    def remaining_discharge_minutes(self) -> int | None:
+        """Minutes of discharging left, as reported by the car.
+
+        None when the car is not discharging, or when the car flags the
+        value as not valid (disChrgngRmnngTimeV == 1).
+        """
+        if (
+            not self.is_discharging
+            or self.disChrgngRmnngTime is None
+            or self.disChrgngRmnngTimeV == 1
+        ):
+            return None
+        return self.disChrgngRmnngTime
+
+    @property
     def bms_charging_status(self) -> BmsChargingStatusCode | None:
         if self.bmsChrgSts is not None:
             return BmsChargingStatusCode.to_code(self.bmsChrgSts)
