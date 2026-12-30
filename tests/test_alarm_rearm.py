@@ -165,3 +165,57 @@ async def test_rearm_cancelled_while_off_still_switches_back_on() -> None:
         with pytest.raises(asyncio.CancelledError):
             await task
     assert server.state[START.value] == (1, 1)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "readback",
+    [
+        pytest.param([], id="empty"),
+        pytest.param([AlarmSwitch(alarmType=START.value, alarmSwitch=0)], id="other"),
+        pytest.param([AlarmSwitch(alarmType=FAULT.value)], id="missing-state"),
+        pytest.param(
+            [AlarmSwitch(alarmType=FAULT.value, alarmSwitch=-128)], id="unknown"
+        ),
+        pytest.param(
+            [AlarmSwitch(alarmType=FAULT.value, alarmSwitch=False)], id="boolean"
+        ),
+    ],
+)
+async def test_rearm_needs_explicit_off_for_the_requested_alarm(
+    readback: list[AlarmSwitch],
+) -> None:
+    server = FakeAlarmServer()
+    on = AlarmSwitchResp([AlarmSwitch(alarmType=FAULT.value, alarmSwitch=1)])
+    async with _api(server) as api:
+        with patch.object(
+            api, "get_alarm_switch", side_effect=[on, AlarmSwitchResp(readback), on]
+        ):
+            results = await api.rearm_alarm_switches(VIN, [FAULT], pause=0)
+
+    assert server.puts() == [(0, 0, 0), (0, 1, 1)]
+    assert results == [AlarmRearmResult(FAULT, off_confirmed=False, on_confirmed=True)]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "initial",
+    [
+        pytest.param(
+            [AlarmSwitch(alarmType=FAULT.value, alarmSwitch=state) for state in (0, 1)],
+            id="conflicting",
+        ),
+        # False compares equal to the vehicle fault category (0).
+        pytest.param([AlarmSwitch(alarmType=False, alarmSwitch=1)], id="boolean-type"),
+    ],
+)
+async def test_rearm_skips_ambiguous_initial_states(initial: list[AlarmSwitch]) -> None:
+    server = FakeAlarmServer()
+    async with _api(server) as api:
+        with patch.object(
+            api, "get_alarm_switch", return_value=AlarmSwitchResp(initial)
+        ):
+            results = await api.rearm_alarm_switches(VIN, [FAULT], pause=0)
+
+    assert results == []
+    assert server.puts() == []
