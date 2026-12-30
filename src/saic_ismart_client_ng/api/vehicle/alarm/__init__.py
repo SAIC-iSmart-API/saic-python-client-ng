@@ -79,29 +79,37 @@ class SaicVehicleAlarmApi(SaicVehicleApi):
         already on. Each type is sent as its own request, like the app does, with
         ``pause`` seconds between off and on. The switch is always turned back on,
         even if something fails in between. With ``verify`` the state is read
-        back after each change and reported in the result. Types that are already
-        off are left alone and are not in the result.
+        back after each change. A missing or ambiguous reading confirms neither
+        state. Only types explicitly reported as on are re-armed.
         """
         results: list[AlarmRearmResult] = []
         for alarm_type in alarm_types:
-            if not await self._alarm_is_on(vin, alarm_type):
+            if await self._alarm_state(vin, alarm_type) != 1:
                 continue
             off_confirmed = on_confirmed = False
             try:
                 await self.set_alarm_switches([alarm_type], vin, enabled=False)
                 if verify:
-                    off_confirmed = not await self._alarm_is_on(vin, alarm_type)
+                    off_confirmed = await self._alarm_state(vin, alarm_type) == 0
                 await asyncio.sleep(pause)
             finally:
                 await self.set_alarm_switches([alarm_type], vin, enabled=True)
                 if verify:
-                    on_confirmed = await self._alarm_is_on(vin, alarm_type)
+                    on_confirmed = await self._alarm_state(vin, alarm_type) == 1
             results.append(AlarmRearmResult(alarm_type, off_confirmed, on_confirmed))
         return results
 
-    async def _alarm_is_on(self, vin: str, alarm_type: AlarmType) -> bool:
+    async def _alarm_state(self, vin: str, alarm_type: AlarmType) -> int | None:
         response = await self.get_alarm_switch(vin)
-        return any(
-            switch.alarmType == alarm_type.value and switch.alarmSwitch == 1
+        states = [
+            switch.alarmSwitch
             for switch in response.alarmSwitchList
-        )
+            if not isinstance(switch.alarmType, bool)
+            and switch.alarmType == alarm_type.value
+        ]
+        if len(states) != 1:
+            return None
+        state = states[0]
+        if not isinstance(state, int) or isinstance(state, bool):
+            return None
+        return state if state in (0, 1) else None
