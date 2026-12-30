@@ -83,6 +83,7 @@ async def test_australian_region_logs_in_with_the_au_apps_id() -> None:
         (SaicApiConfiguration.mg_tr, "turkey"),
         (SaicApiConfiguration.mg_br, "sacar"),
         (SaicApiConfiguration.mg_il, "israel"),
+        (SaicApiConfiguration.maxus_eu, "maxuscar"),
     ],
 )
 async def test_other_regions_log_in_with_their_own_apps_id(
@@ -107,17 +108,8 @@ async def test_an_explicit_app_id_overrides_the_preset() -> None:
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize(
-    "preset",
-    [
-        SaicApiConfiguration,
-        SaicApiConfiguration.maxus_eu,
-    ],
-)
-async def test_apps_with_no_known_app_id_need_an_explicit_one(
-    preset: Callable[..., SaicApiConfiguration],
-) -> None:
-    config = preset("user@example.com", "password", push_token="t")
+async def test_the_plain_constructor_needs_an_explicit_app_id() -> None:
+    config = SaicApiConfiguration("user@example.com", "password", push_token="t")
     with pytest.raises(SaicApiException, match="push_device_app_id is not"):
         await _login_body(config)
     config.push_device_app_id = "custom"

@@ -17,6 +17,7 @@ MG_AU_PUSH_DEVICE_APP_ID = "au"  # com.saicmotor.iov.au
 MG_TR_PUSH_DEVICE_APP_ID = "turkey"  # com.mgismart.turkeyapp
 MG_BR_PUSH_DEVICE_APP_ID = "sacar"  # com.saicmotor.iov.sa
 MG_IL_PUSH_DEVICE_APP_ID = "israel"  # com.mgismart.israel
+MAXUS_EU_PUSH_DEVICE_APP_ID = "maxuscar"  # com.saicmaxus.ismarteu
 
 
 class SaicApiConfiguration:
@@ -106,6 +107,7 @@ class SaicApiConfiguration:
         kwargs.setdefault("base_uri", MAXUS_EU_BASE_URI)
         kwargs.setdefault("tenant_id", MAXUS_EU_TENANT_ID)
         kwargs.setdefault("device_app_id", MAXUS_EU_DEVICE_APP_ID)
+        kwargs.setdefault("push_device_app_id", MAXUS_EU_PUSH_DEVICE_APP_ID)
         return cls(username, password, **kwargs)
 
     @property

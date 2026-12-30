@@ -15,7 +15,7 @@ Presets are classmethods on `SaicApiConfiguration`. Each takes `(username, passw
 | `mg_tr()` | `https://gateway-mg-tr.soimt.com/api.app/v1/` | `tr` | `459771` | `com.saicmotor.europecar` | `turkey` |
 | `mg_br()` | `https://gateway-mg-br.soimt.com/api.app/v1/` | `br` | `459771` | `com.saicmotor.europecar` | `sacar` |
 | `mg_il()` | `https://gateway-mg-il.soimt.com/api.app/v1/` | `il` | `459771` | `com.saicmotor.europecar` | `israel` |
-| `maxus_eu()` | `https://gateway-maxus-eu.soimt.com/api.app/v1/` | `eu` | `590224` | `com.saicmaxus.ismarteu` | not known |
+| `maxus_eu()` | `https://gateway-maxus-eu.soimt.com/api.app/v1/` | `eu` | `590224` | `com.saicmaxus.ismarteu` | `maxuscar` |
 
 MAXUS Europe vehicles use the same API. The `maxus_eu()` values were confirmed by a live traffic capture of the MAXUS app.
 
@@ -71,15 +71,14 @@ Set `push_token` and login does the same, so SAIC delivers pushes to that token
 config = SaicApiConfiguration.mg_au(username, password, push_token=fcm_token)
 ```
 
-The app id is `push_device_app_id`, used instead of `device_app_id`. The `mg_*()` presets set the one captured
-from that app's login. For `maxus_eu()` it isn't known yet, and the plain
-constructor doesn't set one: there, login raises a `SaicApiException` unless you
+The app id is `push_device_app_id`, used instead of `device_app_id`. The presets set the one captured
+from that app's login. The plain constructor doesn't set one: there, login raises a `SaicApiException` unless you
 pass `push_device_app_id="..."` yourself.
 
 The push token has to be registered with that region's own app: one from the EU
 app doesn't work in another region. Pushes are confirmed to arrive in Europe and
-Australia/New Zealand; Türkiye, Latin America and Israel are waiting for an owner
-to confirm them.
+Australia/New Zealand; Türkiye, Latin America, Israel and MAXUS Europe are waiting for
+an owner to confirm them.
 
 Without a push token, login is unchanged (`device_app_id`, `deviceType=0`).
 
